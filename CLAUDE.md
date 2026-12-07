@@ -23,7 +23,7 @@ cd pkg/android
   - `retroarch-activity`: the whole frontend, compiled as a **unity build** through `griffin/griffin.c`. Feature flags (`HAVE_*`) are set in `Android.mk` `LOCAL_CFLAGS`, not via `configure`. A new `.c` file must be `#include`d in `griffin/griffin.c` to be compiled.
   - `retroarch-jni`: small helper library (`apk-extract`) for `NativeInterface.extractArchiveTo`.
 - **Dependencies**: the RetroX/xtvapps libraries (`retrox:utils.android`, `xtvapps:priv.android`, `xtvapps:core.android`, `xtvapps:core`) are resolved from `mavenLocal()`. Publish them to the local Maven repo from their own projects before building. They replace the old `../../../retroxlibs/RetroXUtils` library reference.
-- **Signing**: release signing reads `SIGN_DEFAULT_*` properties from `pkg/android/gradle.properties`.
+- **Signing**: release signing reads the `SIGN_PSYCHO_*` properties (key alias, store file, passwords) from the user-level `~/.gradle/gradle.properties`, shared with the sibling RetroX project. Never commit signing values to the repo.
 - **Versioning**: bump `versionCode`/`versionName` in `pkg/android/phoenix/build.gradle`. The `<uses-sdk>` and version values in `AndroidManifest.xml` are stale; Gradle's `minSdkVersion 19` / `targetSdkVersion 31` / `compileSdkVersion 31` take precedence.
 - 64-bit support: the 64-bit flavor loads 64-bit cores. Some fixes were needed for this (joystick axis reading in `input/drivers_joypad/android_joypad.c`, forcing a JOYPAD device in `frontend/drivers/platform_android.c`).
 

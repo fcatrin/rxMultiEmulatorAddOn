@@ -23,10 +23,10 @@ android {
 
     signingConfigs {
         configDefault {
-            keyAlias SIGN_DEFAULT_KEY_ALIAS
-            keyPassword SIGN_DEFAULT_PASWORD
-            storeFile file(SIGN_DEFAULT_STORE_FILE)
-            storePassword SIGN_DEFAULT_STORE_PASSWORD
+            keyAlias SIGN_PSYCHO_KEY_ALIAS
+            keyPassword SIGN_PSYCHO_PASWORD
+            storeFile file(SIGN_PSYCHO_STORE_FILE)
+            storePassword SIGN_PSYCHO_STORE_PASSWORD
         }
     }
 
