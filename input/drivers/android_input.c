@@ -17,6 +17,7 @@
  */
 
 #include <android/keycodes.h>
+#include <sys/system_properties.h>
 #include <unistd.h>
 #include <dlfcn.h>
 
@@ -126,7 +127,76 @@ typedef struct android_input
    bool joypad_0_select_pressed;
    bool joypad_0_r3_pressed;
 
+   /* Keyboard as player 1 gamepad, only when running in the Android Emulator */
+   bool     is_emulator;
+   uint32_t emulator_keyboard_buttons; /* bitmask of RETRO_DEVICE_ID_JOYPAD_* */
+
 } android_input_t;
+
+/* Host keyboard keys mapped to player 1 buttons in the Android Emulator */
+static const struct {
+   int keycode;
+   unsigned button;
+} emulator_keyboard_map[] = {
+   { AKEYCODE_ENTER, RETRO_DEVICE_ID_JOYPAD_START  },
+   { AKEYCODE_TAB,   RETRO_DEVICE_ID_JOYPAD_SELECT },
+   { AKEYCODE_A,     RETRO_DEVICE_ID_JOYPAD_B      },
+   { AKEYCODE_S,     RETRO_DEVICE_ID_JOYPAD_A      },
+   { AKEYCODE_Q,     RETRO_DEVICE_ID_JOYPAD_X      },
+   { AKEYCODE_W,     RETRO_DEVICE_ID_JOYPAD_Y      },
+   { AKEYCODE_1,     RETRO_DEVICE_ID_JOYPAD_L      },
+   { AKEYCODE_2,     RETRO_DEVICE_ID_JOYPAD_L2     },
+   { AKEYCODE_SPACE, RETRO_DEVICE_ID_JOYPAD_A      },
+   { AKEYCODE_DPAD_UP,    RETRO_DEVICE_ID_JOYPAD_UP    },
+   { AKEYCODE_DPAD_DOWN,  RETRO_DEVICE_ID_JOYPAD_DOWN  },
+   { AKEYCODE_DPAD_LEFT,  RETRO_DEVICE_ID_JOYPAD_LEFT  },
+   { AKEYCODE_DPAD_RIGHT, RETRO_DEVICE_ID_JOYPAD_RIGHT },
+};
+
+static bool android_is_running_on_emulator(void)
+{
+   char value[PROP_VALUE_MAX] = {0};
+
+   if (__system_property_get("ro.kernel.qemu", value) > 0 && !strcmp(value, "1"))
+      return true;
+   if (__system_property_get("ro.boot.qemu", value) > 0 && !strcmp(value, "1"))
+      return true;
+   if (__system_property_get("ro.hardware", value) > 0 &&
+         (strstr(value, "goldfish") || strstr(value, "ranchu")))
+      return true;
+
+   return false;
+}
+
+/* Returns true if the event was consumed as an emulator keyboard button */
+static bool android_input_handle_emulator_keyboard(android_input_t *android,
+      AInputEvent *event, int source)
+{
+   unsigned i;
+   int keycode, action;
+
+   if (!android->is_emulator || !(source & AINPUT_SOURCE_KEYBOARD))
+      return false;
+
+   keycode = AKeyEvent_getKeyCode(event);
+   action  = AKeyEvent_getAction(event);
+
+   for (i = 0; i < sizeof(emulator_keyboard_map) / sizeof(emulator_keyboard_map[0]); i++)
+   {
+      uint32_t mask;
+      if (emulator_keyboard_map[i].keycode != keycode)
+         continue;
+
+      mask = 1u << emulator_keyboard_map[i].button;
+      if (action == AKEY_EVENT_ACTION_DOWN)
+         android->emulator_keyboard_buttons |= mask;
+      else if (action == AKEY_EVENT_ACTION_UP)
+         android->emulator_keyboard_buttons &= ~mask;
+      return true;
+   }
+
+   return false;
+}
 
 static void frontend_android_get_version_sdk(int32_t *sdk);
 
@@ -689,6 +759,10 @@ static void *android_input_init(void)
 
    input_keymaps_init_keyboard_lut(rarch_key_map_android);
 
+   android->is_emulator = android_is_running_on_emulator();
+   if (android->is_emulator)
+      RARCH_LOG("Running on Android Emulator: keyboard mapped to player 1 gamepad\n");
+
    return android;
 }
 
@@ -1150,6 +1224,14 @@ static void android_input_handle_input(void *data)
          int            id = android_input_get_id(android, event);
          int          port = android_input_get_id_port(android, id, source);
 
+         if (type_event == AINPUT_EVENT_TYPE_KEY &&
+               android_input_handle_emulator_keyboard(android, event, source))
+         {
+            if (!predispatched)
+               AInputQueue_finishEvent(android_app->inputQueue, event, 1);
+            continue;
+         }
+
          if (port < 0) {
         	// do hotplug only with gamepad buttons
         	RARCH_LOG("Evaluate hotplug: start\n");
@@ -1301,6 +1383,8 @@ static int16_t android_input_state(void *data,
    switch (device)
    {
       case RETRO_DEVICE_JOYPAD: {
+    	  if (port == 0 && id < 32 && (android->emulator_keyboard_buttons & (1u << id)))
+    		  return 1;
     	  return input_joypad_pressed(android->joypad, port, binds[port], id);
       }
 
@@ -1376,6 +1460,9 @@ static bool android_input_key_pressed(void *data, int key)
    settings_t *settings     = config_get_ptr();
 
    /* it seems that this is only for gamepad buttons */
+
+   if (key >= 0 && key < 32 && (android->emulator_keyboard_buttons & (1u << key)))
+      return true;
 
    return input_joypad_pressed(android->joypad,
             0, settings->input.binds[0], key);
