@@ -1,0 +1,73 @@
+apply plugin: 'com.android.application'
+
+android {
+
+    namespace 'retrobox.v2.retroarch'
+
+    flavorDimensions = ["arch"]
+
+    compileSdkVersion 31
+
+    defaultConfig {
+        minSdkVersion 19
+        targetSdkVersion 31
+
+        versionCode 12277
+        versionName "1.2.2-77"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    signingConfigs {
+        configDefault {
+            keyAlias SIGN_PSYCHO_KEY_ALIAS
+            keyPassword SIGN_PSYCHO_PASWORD
+            storeFile file(SIGN_PSYCHO_STORE_FILE)
+            storePassword SIGN_PSYCHO_STORE_PASSWORD
+        }
+    }
+
+    productFlavors {
+        arch64 {
+            dimension "arch"
+            applicationId "retrobox.v2.retroarch"
+            ndk {
+                abiFilters 'x86', 'arm64-v8a'
+            }
+        }
+
+        arch32 {
+            dimension "arch"
+            applicationId "retrobox.v2.retroarch32"
+            ndk {
+                abiFilters 'x86', 'armeabi-v7a'
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            productFlavors.arch32.signingConfig signingConfigs.configDefault
+            productFlavors.arch64.signingConfig signingConfigs.configDefault
+            minifyEnabled false
+        }
+    }
+
+    externalNativeBuild {
+        ndkBuild {
+            path file('src/main/jni/Android.mk')
+        }
+    }
+}
+
+dependencies {
+    implementation ('androidx.legacy:legacy-support-v4:1.0.0')
+    implementation ('retrox:utils.android:1.0.0') {changing = true}
+    implementation ('xtvapps:priv.android:1.0.0') {changing = true}
+    implementation ('xtvapps:core.android:1.0.0') {changing = true}
+    implementation ('xtvapps:core:1.0.0') {changing = true}
+    implementation 'androidx.fragment:fragment:1.4.1'
+}
