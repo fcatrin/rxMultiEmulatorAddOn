@@ -30,7 +30,7 @@
             <meta-data android:name="android.app.lib_name" android:value="retroarch-activity" />
             <meta-data android:name="android.app.func_name" android:value="ANativeActivity_onCreate" />
             <intent-filter>
-                <action android:name="@string/action_name_main" />
+                <action android:name="${actionNameMain}" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 		</activity>
@@ -43,7 +43,7 @@
            android:exported="true"
            android:theme="@android:style/Theme.NoTitleBar.Fullscreen" android:excludeFromRecents="true" >
             <intent-filter>
-                <action android:name="@string/action_name_wrapper" />
+                <action android:name="${actionNameWrapper}" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

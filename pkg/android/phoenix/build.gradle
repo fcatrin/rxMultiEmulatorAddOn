@@ -35,6 +35,12 @@ android {
         arch64 {
             dimension "arch"
             applicationId "retrobox.v2.retroarch"
+            def actionWrapper = "retrobox.v2.retroarch"
+            def actionMain    = "retrobox.v2.retroarch.future"
+            // Intent actions must be literal strings in the manifest
+            manifestPlaceholders = [actionNameWrapper: actionWrapper, actionNameMain: actionMain]
+            resValue "string", "action_name_wrapper", actionWrapper
+            resValue "string", "action_name_main", actionMain
             ndk {
                 abiFilters 'x86', 'arm64-v8a'
             }
@@ -43,6 +49,12 @@ android {
         arch32 {
             dimension "arch"
             applicationId "retrobox.v2.retroarch32"
+            def actionWrapper = "retrobox.v2.retroarch32"
+            def actionMain    = "retrobox.v2.retroarch.future32"
+            // Intent actions must be literal strings in the manifest
+            manifestPlaceholders = [actionNameWrapper: actionWrapper, actionNameMain: actionMain]
+            resValue "string", "action_name_wrapper", actionWrapper
+            resValue "string", "action_name_main", actionMain
             ndk {
                 abiFilters 'x86', 'armeabi-v7a'
             }
